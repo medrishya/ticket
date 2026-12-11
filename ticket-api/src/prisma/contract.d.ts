@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e'>;
+  StorageHashBase<'2bd5a1f3d5b0c67fe90feb1a89b6e3df3e9a358de018fb1f3458298e264cc4a9'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0088c17d621b020e0cc8901da283a90c4aafcd616a9f7a4974e3d38b2f989d91'>;
+  ExecutionHashBase<'b161d88ba1a2e5e450d9a77c53201914b965625a1eedc1eea716d4d6611a78e1'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -270,7 +270,44 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
   : Encoded;
 type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 
-type FieldTypeOverrides = {};
+type FieldTypeOverrides = {
+  readonly public: {
+    readonly models: {
+      readonly Booking: {
+        readonly status: {
+          readonly output: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REFUNDED';
+          readonly input: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REFUNDED';
+        };
+      };
+      readonly Concert: {
+        readonly status: {
+          readonly output:
+            'DRAFT' | 'PUBLISHED' | 'ON_SALE' | 'SOLD_OUT' | 'CANCELLED' | 'COMPLETED';
+          readonly input:
+            'DRAFT' | 'PUBLISHED' | 'ON_SALE' | 'SOLD_OUT' | 'CANCELLED' | 'COMPLETED';
+        };
+      };
+      readonly Payment: {
+        readonly status: {
+          readonly output: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+          readonly input: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+        };
+      };
+      readonly Reservation: {
+        readonly status: {
+          readonly output: 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED' | 'PAYMENT_FAILED';
+          readonly input: 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED' | 'PAYMENT_FAILED';
+        };
+      };
+      readonly TicketTier: {
+        readonly name: {
+          readonly output: 'VIP' | 'FRONT_ROW' | 'GA';
+          readonly input: 'VIP' | 'FRONT_ROW' | 'GA';
+        };
+      };
+    };
+  };
+};
 export type FieldOutputTypes = FieldTypesFromDomain<
   ContractBase['domain']['namespaces'],
   CodecTypes,
@@ -287,7 +324,40 @@ export type FieldInputTypes = FieldTypesFromDomain<
   'input',
   ContractBase['storage']['namespaces']
 >;
-type ColumnTypeOverrides = {};
+type ColumnTypeOverrides = {
+  readonly public: {
+    readonly bookings: {
+      readonly status: {
+        readonly output: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REFUNDED';
+        readonly input: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'REFUNDED';
+      };
+    };
+    readonly concerts: {
+      readonly status: {
+        readonly output: 'DRAFT' | 'PUBLISHED' | 'ON_SALE' | 'SOLD_OUT' | 'CANCELLED' | 'COMPLETED';
+        readonly input: 'DRAFT' | 'PUBLISHED' | 'ON_SALE' | 'SOLD_OUT' | 'CANCELLED' | 'COMPLETED';
+      };
+    };
+    readonly payments: {
+      readonly status: {
+        readonly output: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+        readonly input: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+      };
+    };
+    readonly reservations: {
+      readonly status: {
+        readonly output: 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED' | 'PAYMENT_FAILED';
+        readonly input: 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'CANCELLED' | 'PAYMENT_FAILED';
+      };
+    };
+    readonly ticket_tiers: {
+      readonly name: {
+        readonly output: 'VIP' | 'FRONT_ROW' | 'GA';
+        readonly input: 'VIP' | 'FRONT_ROW' | 'GA';
+      };
+    };
+  };
+};
 export type StorageColumnTypes = ColumnTypesFromStorage<
   ContractBase['storage'],
   CodecTypes,
@@ -304,32 +374,98 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
-  export type public_Post = {
-    authorId: FieldOutputTypes['public']['Post']['authorId'];
-    content: FieldOutputTypes['public']['Post']['content'];
-    createdAt: FieldOutputTypes['public']['Post']['createdAt'];
-    id: FieldOutputTypes['public']['Post']['id'];
-    title: FieldOutputTypes['public']['Post']['title'];
-    updatedAt: FieldOutputTypes['public']['Post']['updatedAt'];
-    author: public_User;
-    readonly [RelationKeys]?: 'author';
+  export type public_Booking = {
+    bookingReference: FieldOutputTypes['public']['Booking']['bookingReference'];
+    createdAt: FieldOutputTypes['public']['Booking']['createdAt'];
+    id: FieldOutputTypes['public']['Booking']['id'];
+    reservationId: FieldOutputTypes['public']['Booking']['reservationId'];
+    status: FieldOutputTypes['public']['Booking']['status'];
+    totalAmountCents: FieldOutputTypes['public']['Booking']['totalAmountCents'];
+    reservation: public_Reservation;
+    readonly [RelationKeys]?: 'reservation';
   };
-  export type public_User = {
-    createdAt: FieldOutputTypes['public']['User']['createdAt'];
-    email: FieldOutputTypes['public']['User']['email'];
-    id: FieldOutputTypes['public']['User']['id'];
-    name: FieldOutputTypes['public']['User']['name'];
-    updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
-    username: FieldOutputTypes['public']['User']['username'];
-    posts: public_Post[];
-    readonly [RelationKeys]?: 'posts';
+  export type public_Concert = {
+    id: FieldOutputTypes['public']['Concert']['id'];
+    name: FieldOutputTypes['public']['Concert']['name'];
+    startsAt: FieldOutputTypes['public']['Concert']['startsAt'];
+    status: FieldOutputTypes['public']['Concert']['status'];
+    venue: FieldOutputTypes['public']['Concert']['venue'];
+    tiers: public_TicketTier[];
+    readonly [RelationKeys]?: 'tiers';
+  };
+  export type public_IdempotencyKey = {
+    createdAt: FieldOutputTypes['public']['IdempotencyKey']['createdAt'];
+    id: FieldOutputTypes['public']['IdempotencyKey']['id'];
+    key: FieldOutputTypes['public']['IdempotencyKey']['key'];
+    requestHash: FieldOutputTypes['public']['IdempotencyKey']['requestHash'];
+    responseBody: FieldOutputTypes['public']['IdempotencyKey']['responseBody'];
+    responseStatus: FieldOutputTypes['public']['IdempotencyKey']['responseStatus'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_Inventory = {
+    id: FieldOutputTypes['public']['Inventory']['id'];
+    reservedQuantity: FieldOutputTypes['public']['Inventory']['reservedQuantity'];
+    soldQuantity: FieldOutputTypes['public']['Inventory']['soldQuantity'];
+    ticketTierId: FieldOutputTypes['public']['Inventory']['ticketTierId'];
+    totalQuantity: FieldOutputTypes['public']['Inventory']['totalQuantity'];
+    updatedAt: FieldOutputTypes['public']['Inventory']['updatedAt'];
+    ticketTier: public_TicketTier;
+    readonly [RelationKeys]?: 'ticketTier';
+  };
+  export type public_Payment = {
+    amountCents: FieldOutputTypes['public']['Payment']['amountCents'];
+    createdAt: FieldOutputTypes['public']['Payment']['createdAt'];
+    id: FieldOutputTypes['public']['Payment']['id'];
+    reservationId: FieldOutputTypes['public']['Payment']['reservationId'];
+    status: FieldOutputTypes['public']['Payment']['status'];
+    transactionReference: FieldOutputTypes['public']['Payment']['transactionReference'];
+    reservation: public_Reservation;
+    readonly [RelationKeys]?: 'reservation';
+  };
+  export type public_Reservation = {
+    createdAt: FieldOutputTypes['public']['Reservation']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['Reservation']['expiresAt'];
+    id: FieldOutputTypes['public']['Reservation']['id'];
+    status: FieldOutputTypes['public']['Reservation']['status'];
+    userId: FieldOutputTypes['public']['Reservation']['userId'];
+    booking: public_Booking | null;
+    items: public_ReservationItem[];
+    payments: public_Payment[];
+    readonly [RelationKeys]?: 'booking' | 'items' | 'payments';
+  };
+  export type public_ReservationItem = {
+    id: FieldOutputTypes['public']['ReservationItem']['id'];
+    quantity: FieldOutputTypes['public']['ReservationItem']['quantity'];
+    reservationId: FieldOutputTypes['public']['ReservationItem']['reservationId'];
+    ticketTierId: FieldOutputTypes['public']['ReservationItem']['ticketTierId'];
+    unitPriceCents: FieldOutputTypes['public']['ReservationItem']['unitPriceCents'];
+    reservation: public_Reservation;
+    ticketTier: public_TicketTier;
+    readonly [RelationKeys]?: 'reservation' | 'ticketTier';
+  };
+  export type public_TicketTier = {
+    concertId: FieldOutputTypes['public']['TicketTier']['concertId'];
+    id: FieldOutputTypes['public']['TicketTier']['id'];
+    name: FieldOutputTypes['public']['TicketTier']['name'];
+    priceCents: FieldOutputTypes['public']['TicketTier']['priceCents'];
+    totalQuantity: FieldOutputTypes['public']['TicketTier']['totalQuantity'];
+    concert: public_Concert;
+    inventory: public_Inventory | null;
+    reservationItems: public_ReservationItem[];
+    readonly [RelationKeys]?: 'concert' | 'inventory' | 'reservationItems';
   };
 }
 
 export declare const models: {
   public: {
-    Post: Models.public_Post;
-    User: Models.public_User;
+    Booking: Models.public_Booking;
+    Concert: Models.public_Concert;
+    IdempotencyKey: Models.public_IdempotencyKey;
+    Inventory: Models.public_Inventory;
+    Payment: Models.public_Payment;
+    Reservation: Models.public_Reservation;
+    ReservationItem: Models.public_ReservationItem;
+    TicketTier: Models.public_TicketTier;
   };
 };
 
@@ -351,59 +487,60 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
-            readonly Post: {
+            readonly bookings: {
               columns: {
-                readonly authorId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
+                readonly booking_reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly content: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly createdAt: {
+                readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly id: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
-                  readonly many: false;
-                };
-                readonly title: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly updatedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
+                readonly reservation_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'CONFIRMED'>;
+                  };
+                  readonly many: false;
+                };
+                readonly total_amount_cents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [
+                { readonly columns: readonly ['booking_reference'] },
+                { readonly columns: readonly ['reservation_id'] },
+              ];
               indexes: readonly [
                 {
-                  readonly name: 'Post_authorId_idx_e47547ed';
-                  readonly prefix: 'Post_authorId_idx';
-                  readonly columns: readonly ['authorId'];
+                  readonly name: 'bookings_created_at_idx_225d8c0f';
+                  readonly prefix: 'bookings_created_at_idx';
+                  readonly columns: readonly ['created_at'];
                   readonly unique: false;
                 },
               ];
@@ -411,67 +548,487 @@ type ContractBase = Omit<
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Post';
-                    readonly columns: readonly ['authorId'];
+                    readonly tableName: 'bookings';
+                    readonly columns: readonly ['reservation_id'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
+                    readonly tableName: 'reservations';
                     readonly columns: readonly ['id'];
                   };
                 },
               ];
             };
-            readonly User: {
+            readonly concerts: {
               columns: {
-                readonly createdAt: {
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly starts_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
-                readonly email: {
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'DRAFT'>;
+                  };
+                  readonly many: false;
+                };
+                readonly venue: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'concerts_status_starts_at_idx_8e83cd59';
+                  readonly prefix: 'concerts_status_starts_at_idx';
+                  readonly columns: readonly ['status', 'starts_at'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
+            readonly idempotency_keys: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly request_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly response_body: {
+                  readonly dataType: 'pg/json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly response_status: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['key'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'idempotency_keys_created_at_idx_225d8c0f';
+                  readonly prefix: 'idempotency_keys_created_at_idx';
+                  readonly columns: readonly ['created_at'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
+            readonly inventory: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reserved_quantity: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly sold_quantity: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly ticket_tier_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly total_quantity: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['ticket_tier_id'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'inventory';
+                    readonly columns: readonly ['ticket_tier_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ticket_tiers';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly payments: {
+              columns: {
+                readonly amount_cents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reservation_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                  readonly many: false;
+                };
+                readonly transaction_reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['transaction_reference'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'payments_reservation_id_idx_919eec76';
+                  readonly prefix: 'payments_reservation_id_idx';
+                  readonly columns: readonly ['reservation_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'payments_reservation_id_status_idx_4ef0f80e';
+                  readonly prefix: 'payments_reservation_id_status_idx';
+                  readonly columns: readonly ['reservation_id', 'status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'payments';
+                    readonly columns: readonly ['reservation_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'reservations';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly reservation_items: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly quantity: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reservation_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ticket_tier_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly unit_price_cents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['reservation_id', 'ticket_tier_id'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'reservation_items_reservation_id_idx_919eec76';
+                  readonly prefix: 'reservation_items_reservation_id_idx';
+                  readonly columns: readonly ['reservation_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'reservation_items_ticket_tier_id_idx_a4511a58';
+                  readonly prefix: 'reservation_items_ticket_tier_id_idx';
+                  readonly columns: readonly ['ticket_tier_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'reservation_items';
+                    readonly columns: readonly ['reservation_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'reservations';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'reservation_items';
+                    readonly columns: readonly ['ticket_tier_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ticket_tiers';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly reservations: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expires_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'reservations_status_expires_at_idx_1a485174';
+                  readonly prefix: 'reservations_status_expires_at_idx';
+                  readonly columns: readonly ['status', 'expires_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'reservations_user_id_status_idx_ad5e5afd';
+                  readonly prefix: 'reservations_user_id_status_idx';
+                  readonly columns: readonly ['user_id', 'status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
+            readonly ticket_tiers: {
+              columns: {
+                readonly concert_id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
                 readonly id: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
-                  };
                   readonly many: false;
                 };
                 readonly name: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly updatedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
-                readonly username: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                readonly price_cents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly total_quantity: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['email'] }];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['concert_id', 'name'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'ticket_tiers_concert_id_idx_22ae3bc6';
+                  readonly prefix: 'ticket_tiers_concert_id_idx';
+                  readonly columns: readonly ['concert_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ticket_tiers';
+                    readonly columns: readonly ['concert_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'concerts';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+          };
+          readonly valueSet: {
+            readonly BookingStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'CONFIRMED', 'CANCELLED', 'REFUNDED'];
+            };
+            readonly ConcertStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'DRAFT',
+                'PUBLISHED',
+                'ON_SALE',
+                'SOLD_OUT',
+                'CANCELLED',
+                'COMPLETED',
+              ];
+            };
+            readonly PaymentStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED'];
+            };
+            readonly ReservationStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'PENDING',
+                'CONFIRMED',
+                'EXPIRED',
+                'CANCELLED',
+                'PAYMENT_FAILED',
+              ];
+            };
+            readonly TicketTierName: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['VIP', 'FRONT_ROW', 'GA'];
             };
           };
         };
@@ -484,21 +1041,35 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
-    readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
-    readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly bookings: { readonly namespace: 'public' & NamespaceId; readonly model: 'Booking' };
+    readonly concerts: { readonly namespace: 'public' & NamespaceId; readonly model: 'Concert' };
+    readonly idempotency_keys: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'IdempotencyKey';
+    };
+    readonly inventory: { readonly namespace: 'public' & NamespaceId; readonly model: 'Inventory' };
+    readonly payments: { readonly namespace: 'public' & NamespaceId; readonly model: 'Payment' };
+    readonly reservation_items: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ReservationItem';
+    };
+    readonly reservations: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Reservation';
+    };
+    readonly ticket_tiers: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TicketTier';
+    };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
-          readonly Post: {
+          readonly Booking: {
             readonly fields: {
-              readonly authorId: {
+              readonly bookingReference: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly content: {
-                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly createdAt: {
@@ -511,46 +1082,101 @@ type ContractBase = Omit<
               };
               readonly id: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly title: {
+              readonly reservationId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly updatedAt: {
+              readonly status: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 3 };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly totalAmountCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
             };
             readonly relations: {
-              readonly author: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+              readonly reservation: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Reservation';
+                };
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['authorId'];
+                  readonly localFields: readonly ['reservationId'];
                   readonly targetFields: readonly ['id'];
                 };
               };
             };
             readonly storage: {
-              readonly table: 'Post';
+              readonly table: 'bookings';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly authorId: { readonly column: 'authorId' };
-                readonly content: { readonly column: 'content' };
-                readonly createdAt: { readonly column: 'createdAt' };
+                readonly bookingReference: { readonly column: 'booking_reference' };
+                readonly createdAt: { readonly column: 'created_at' };
                 readonly id: { readonly column: 'id' };
-                readonly title: { readonly column: 'title' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly reservationId: { readonly column: 'reservation_id' };
+                readonly status: { readonly column: 'status' };
+                readonly totalAmountCents: { readonly column: 'total_amount_cents' };
               };
             };
           };
-          readonly User: {
+          readonly Concert: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly startsAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly venue: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly tiers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TicketTier';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['concertId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'concerts';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly startsAt: { readonly column: 'starts_at' };
+                readonly status: { readonly column: 'status' };
+                readonly venue: { readonly column: 'venue' };
+              };
+            };
+          };
+          readonly IdempotencyKey: {
             readonly fields: {
               readonly createdAt: {
                 readonly nullable: false;
@@ -560,17 +1186,62 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly email: {
+              readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly id: {
+              readonly key: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly responseBody: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
+              readonly responseStatus: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly name: {
-                readonly nullable: true;
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'idempotency_keys';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly key: { readonly column: 'key' };
+                readonly requestHash: { readonly column: 'request_hash' };
+                readonly responseBody: { readonly column: 'response_body' };
+                readonly responseStatus: { readonly column: 'response_status' };
+              };
+            };
+          };
+          readonly Inventory: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reservedQuantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly soldQuantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly ticketTierId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly totalQuantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
@@ -580,34 +1251,387 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly username: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
             };
             readonly relations: {
-              readonly posts: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
-                readonly cardinality: '1:N';
+              readonly ticketTier: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TicketTier';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['authorId'];
+                  readonly localFields: readonly ['ticketTierId'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
             };
             readonly storage: {
-              readonly table: 'User';
+              readonly table: 'inventory';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
-                readonly name: { readonly column: 'name' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
-                readonly username: { readonly column: 'username' };
+                readonly reservedQuantity: { readonly column: 'reserved_quantity' };
+                readonly soldQuantity: { readonly column: 'sold_quantity' };
+                readonly ticketTierId: { readonly column: 'ticket_tier_id' };
+                readonly totalQuantity: { readonly column: 'total_quantity' };
+                readonly updatedAt: { readonly column: 'updated_at' };
               };
             };
           };
+          readonly Payment: {
+            readonly fields: {
+              readonly amountCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reservationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly transactionReference: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly reservation: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Reservation';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['reservationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'payments';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amountCents: { readonly column: 'amount_cents' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly reservationId: { readonly column: 'reservation_id' };
+                readonly status: { readonly column: 'status' };
+                readonly transactionReference: { readonly column: 'transaction_reference' };
+              };
+            };
+          };
+          readonly Reservation: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly booking: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Booking';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['reservationId'];
+                };
+              };
+              readonly items: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ReservationItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['reservationId'];
+                };
+              };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['reservationId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'reservations';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly expiresAt: { readonly column: 'expires_at' };
+                readonly id: { readonly column: 'id' };
+                readonly status: { readonly column: 'status' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly ReservationItem: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly quantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly reservationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ticketTierId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly unitPriceCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly reservation: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Reservation';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['reservationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly ticketTier: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TicketTier';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['ticketTierId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'reservation_items';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly quantity: { readonly column: 'quantity' };
+                readonly reservationId: { readonly column: 'reservation_id' };
+                readonly ticketTierId: { readonly column: 'ticket_tier_id' };
+                readonly unitPriceCents: { readonly column: 'unit_price_cents' };
+              };
+            };
+          };
+          readonly TicketTier: {
+            readonly fields: {
+              readonly concertId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly priceCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly totalQuantity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly concert: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Concert';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['concertId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly inventory: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Inventory';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ticketTierId'];
+                };
+              };
+              readonly reservationItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ReservationItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ticketTierId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ticket_tiers';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly concertId: { readonly column: 'concert_id' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly priceCents: { readonly column: 'price_cents' };
+                readonly totalQuantity: { readonly column: 'total_quantity' };
+              };
+            };
+          };
+        };
+        readonly enum: {
+          readonly BookingStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'CONFIRMED'; readonly value: 'CONFIRMED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+              { readonly name: 'REFUNDED'; readonly value: 'REFUNDED' },
+            ];
+          };
+          readonly ConcertStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+              { readonly name: 'PUBLISHED'; readonly value: 'PUBLISHED' },
+              { readonly name: 'ON_SALE'; readonly value: 'ON_SALE' },
+              { readonly name: 'SOLD_OUT'; readonly value: 'SOLD_OUT' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+            ];
+          };
+          readonly PaymentStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'SUCCEEDED'; readonly value: 'SUCCEEDED' },
+              { readonly name: 'FAILED'; readonly value: 'FAILED' },
+              { readonly name: 'REFUNDED'; readonly value: 'REFUNDED' },
+            ];
+          };
+          readonly ReservationStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'CONFIRMED'; readonly value: 'CONFIRMED' },
+              { readonly name: 'EXPIRED'; readonly value: 'EXPIRED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+              { readonly name: 'PAYMENT_FAILED'; readonly value: 'PAYMENT_FAILED' },
+            ];
+          };
+          readonly TicketTierName: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'VIP'; readonly value: 'VIP' },
+              { readonly name: 'FRONT_ROW'; readonly value: 'FRONT_ROW' },
+              { readonly name: 'GA'; readonly value: 'GA' },
+            ];
+          };
+        };
+        readonly enumMemberTypes?: {
+          readonly BookingStatus: readonly [
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'CONFIRMED'; readonly value: 'CONFIRMED' },
+            { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            { readonly name: 'REFUNDED'; readonly value: 'REFUNDED' },
+          ];
+          readonly ConcertStatus: readonly [
+            { readonly name: 'DRAFT'; readonly value: 'DRAFT' },
+            { readonly name: 'PUBLISHED'; readonly value: 'PUBLISHED' },
+            { readonly name: 'ON_SALE'; readonly value: 'ON_SALE' },
+            { readonly name: 'SOLD_OUT'; readonly value: 'SOLD_OUT' },
+            { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+          ];
+          readonly PaymentStatus: readonly [
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'SUCCEEDED'; readonly value: 'SUCCEEDED' },
+            { readonly name: 'FAILED'; readonly value: 'FAILED' },
+            { readonly name: 'REFUNDED'; readonly value: 'REFUNDED' },
+          ];
+          readonly ReservationStatus: readonly [
+            { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'CONFIRMED'; readonly value: 'CONFIRMED' },
+            { readonly name: 'EXPIRED'; readonly value: 'EXPIRED' },
+            { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            { readonly name: 'PAYMENT_FAILED'; readonly value: 'PAYMENT_FAILED' },
+          ];
+          readonly TicketTierName: readonly [
+            { readonly name: 'VIP'; readonly value: 'VIP' },
+            { readonly name: 'FRONT_ROW'; readonly value: 'FRONT_ROW' },
+            { readonly name: 'GA'; readonly value: 'GA' },
+          ];
         };
       };
     };
@@ -646,8 +1670,52 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
-            readonly entry: 'Post';
-            readonly field: 'createdAt';
+            readonly entry: 'bookings';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'bookings';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'concerts';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'idempotency_keys';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'idempotency_keys';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'inventory';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },
@@ -663,8 +1731,8 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
-            readonly entry: 'Post';
-            readonly field: 'updatedAt';
+            readonly entry: 'inventory';
+            readonly field: 'updated_at';
             readonly namespace: 'public';
           };
         },
@@ -675,8 +1743,24 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
-            readonly entry: 'User';
-            readonly field: 'createdAt';
+            readonly entry: 'payments';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'payments';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'reservation_items';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },
@@ -686,14 +1770,25 @@ type ContractBase = Omit<
             readonly kind: 'generator';
             readonly params: { readonly precision: 3 };
           };
-          readonly onUpdate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
           readonly ref: {
-            readonly entry: 'User';
-            readonly field: 'updatedAt';
+            readonly entry: 'reservations';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'reservations';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ticket_tiers';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

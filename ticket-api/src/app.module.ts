@@ -1,10 +1,10 @@
+// src/app.module.ts
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { PrismaModule } from './prisma/prisma.module';
+import { ConcertsModule } from './concerts/concerts.module';
+import { TicketTiersModule } from './ticket-tiers/ticket-tiers.module';
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [PrismaModule, ConcertsModule, TicketTiersModule],
 })
 export class AppModule {}

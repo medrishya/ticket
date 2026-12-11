@@ -1,21 +1,151 @@
 // use prisma-8
 
-model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum ConcertStatus {
+  DRAFT
+  PUBLISHED
+  ON_SALE
+  SOLD_OUT
+  CANCELLED
+  COMPLETED
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum TicketTierName {
+  VIP
+  FRONT_ROW
+  GA
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+  PAYMENT_FAILED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model Concert {
+  id       String        @id @onCreate(uuid())
+  name     String
+  venue    String
+  startsAt DateTime      @map("starts_at")
+  status   ConcertStatus @default(DRAFT)
+
+  tiers TicketTier[]
+
+  @@index([status, startsAt])
+  @@map("concerts")
+}
+
+model TicketTier {
+  id            String         @id @onCreate(uuid())
+  concertId     String         @map("concert_id")
+  name          TicketTierName
+  priceCents    Int            @map("price_cents")
+  totalQuantity Int            @map("total_quantity")
+
+  concert          Concert           @relation(fields: [concertId], references: [id], onDelete: Cascade)
+  inventory        Inventory?
+  reservationItems ReservationItem[]
+
+  @@unique([concertId, name])
+  @@index([concertId])
+  @@map("ticket_tiers")
+}
+
+model Inventory {
+  id               String             @id @onCreate(uuid())
+  ticketTierId     String             @unique @map("ticket_tier_id")
+  totalQuantity    Int                @map("total_quantity")
+  reservedQuantity Int                @default(0) @map("reserved_quantity")
+  soldQuantity     Int                @default(0) @map("sold_quantity")
+  updatedAt        temporal.UpdatedAt @map("updated_at")
+
+  ticketTier TicketTier @relation(fields: [ticketTierId], references: [id], onDelete: Cascade)
+
+  @@map("inventory")
+}
+
+model Reservation {
+  id        String              @id @onCreate(uuid())
+  userId    String              @map("user_id")
+  status    ReservationStatus   @default(PENDING)
+  expiresAt DateTime            @map("expires_at")
+  createdAt temporal.CreatedAt  @map("created_at")
+
+  items    ReservationItem[]
+  booking  Booking?
+  payments Payment[]
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+  @@map("reservations")
+}
+
+model ReservationItem {
+  id             String @id @onCreate(uuid())
+  reservationId  String @map("reservation_id")
+  ticketTierId   String @map("ticket_tier_id")
+  quantity       Int
+  unitPriceCents Int    @map("unit_price_cents")
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  ticketTier  TicketTier  @relation(fields: [ticketTierId], references: [id], onDelete: Restrict)
+
+  @@unique([reservationId, ticketTierId])
+  @@index([ticketTierId])
+  @@map("reservation_items")
+}
+
+model Booking {
+  id               String             @id @onCreate(uuid())
+  reservationId    String             @unique @map("reservation_id")
+  bookingReference String             @unique @map("booking_reference")
+  status           BookingStatus      @default(CONFIRMED)
+  totalAmountCents Int                @map("total_amount_cents")
+  createdAt        temporal.CreatedAt @map("created_at")
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@map("bookings")
+}
+
+model Payment {
+  id                   String             @id @onCreate(uuid())
+  reservationId        String             @map("reservation_id")
+  status               PaymentStatus      @default(PENDING)
+  amountCents          Int                @map("amount_cents")
+  transactionReference String             @unique @map("transaction_reference")
+  createdAt            temporal.CreatedAt @map("created_at")
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([reservationId, status])
+  @@map("payments")
+}
+
+model IdempotencyKey {
+  id             String             @id @onCreate(uuid())
+  key            String             @unique
+  requestHash    String             @map("request_hash")
+  responseStatus Int                @map("response_status")
+  responseBody   Json               @map("response_body")
+  createdAt      temporal.CreatedAt @map("created_at")
+
+  @@index([createdAt])
+  @@map("idempotency_keys")
 }
