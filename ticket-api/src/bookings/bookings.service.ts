@@ -8,6 +8,8 @@ import {
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { InitiateBookingDto } from './dto/initiate-booking.dto';
+import { CancelBookingDto } from './dto/cancel-booking.dto';
+import { FindUserBookingsDto } from './dto/find-user-bookings.dto';
 import { MockPaymentService } from './mock-payment.service';
 
 @Injectable()
@@ -386,6 +388,339 @@ export class BookingsService {
         replayed: false,
         status: 201,
         data: successPayload,
+      };
+    });
+  }
+
+  private async hydrateBookingDetails(booking: {
+    id: string;
+    reservationId: string;
+    bookingReference: string;
+    status: string;
+    totalAmountCents: number;
+    createdAt: Date;
+  }) {
+    const reservation = await this.prisma.db.orm.public.Reservation.where((r) =>
+      r.id.eq(booking.reservationId),
+    ).first();
+
+    const items = await this.prisma.db.orm.public.ReservationItem.where((i) =>
+      i.reservationId.eq(booking.reservationId),
+    ).all();
+
+    const enrichedItems = await Promise.all(
+      items.map(async (item) => {
+        const tier = await this.prisma.db.orm.public.TicketTier.where((t) =>
+          t.id.eq(item.ticketTierId),
+        ).first();
+
+        return {
+          id: item.id,
+          ticketTierId: item.ticketTierId,
+          tierName: tier?.name ?? null,
+          concertId: tier?.concertId ?? null,
+          quantity: item.quantity,
+          unitPriceCents: item.unitPriceCents,
+          lineTotalCents: item.unitPriceCents * item.quantity,
+        };
+      }),
+    );
+
+    const payments = await this.prisma.db.orm.public.Payment.where((p) =>
+      p.reservationId.eq(booking.reservationId),
+    ).all();
+
+    return {
+      id: booking.id,
+      bookingReference: booking.bookingReference,
+      reservationId: booking.reservationId,
+      userId: reservation?.userId ?? null,
+      status: booking.status,
+      reservationStatus: reservation?.status ?? null,
+      totalAmountCents: booking.totalAmountCents,
+      createdAt:
+        booking.createdAt instanceof Date
+          ? booking.createdAt.toISOString()
+          : booking.createdAt,
+      items: enrichedItems,
+      payments: payments.map((p) => ({
+        id: p.id,
+        status: p.status,
+        amountCents: p.amountCents,
+        transactionReference: p.transactionReference,
+        createdAt:
+          p.createdAt instanceof Date ? p.createdAt.toISOString() : p.createdAt,
+      })),
+    };
+  }
+
+  async findOne(id: string) {
+    const booking = await this.prisma.db.orm.public.Booking.where((b) =>
+      b.id.eq(id),
+    ).first();
+
+    if (!booking) {
+      throw new NotFoundException(`Booking ${id} not found`);
+    }
+
+    return this.hydrateBookingDetails(booking);
+  }
+
+  async findByUser(query: FindUserBookingsDto) {
+    const limit = query.limit ?? 20;
+    const offset = query.offset ?? 0;
+
+    const userReservations = await this.prisma.db.orm.public.Reservation.where(
+      (r) => r.userId.eq(query.userId),
+    ).all();
+
+    if (userReservations.length === 0) {
+      return {
+        userId: query.userId,
+        limit,
+        offset,
+        count: 0,
+        bookings: [],
+      };
+    }
+
+    const reservationIds = new Set(userReservations.map((r) => r.id));
+
+    const allBookings = await this.prisma.db.orm.public.Booking.orderBy((b) =>
+      b.createdAt.desc(),
+    ).all();
+
+    const matchingBookings = allBookings
+      .filter((b) => reservationIds.has(b.reservationId))
+      .slice(offset, offset + limit);
+
+    const hydrated = await Promise.all(
+      matchingBookings.map((b) => this.hydrateBookingDetails(b)),
+    );
+
+    return {
+      userId: query.userId,
+      limit,
+      offset,
+      count: hydrated.length,
+      bookings: hydrated,
+    };
+  }
+
+  private hashCancelBookingRequest(
+    scopedKey: string,
+    bookingId: string,
+    dto: CancelBookingDto,
+  ): string {
+    return createHash('sha256')
+      .update(
+        JSON.stringify({
+          action: 'CANCEL_BOOKING',
+          scopedKey,
+          bookingId,
+          userId: dto.userId,
+          reason: dto.reason ?? null,
+        }),
+      )
+      .digest('hex');
+  }
+
+  async cancelBooking(
+    bookingId: string,
+    dto: CancelBookingDto,
+    idempotencyKey?: string,
+  ) {
+    const cleanKey = idempotencyKey?.trim();
+    const scopedKey = cleanKey
+      ? `${dto.userId}:cancel-booking:${bookingId}:${cleanKey}`
+      : null;
+    const requestHash = scopedKey
+      ? this.hashCancelBookingRequest(scopedKey, bookingId, dto)
+      : null;
+
+    return this.prisma.db.transaction(async (tx) => {
+      if (scopedKey && requestHash) {
+        const existingKey = await tx.orm.public.IdempotencyKey.where((k) =>
+          k.key.eq(scopedKey),
+        ).first();
+
+        if (existingKey) {
+          if (existingKey.requestHash !== requestHash) {
+            throw new ConflictException(
+              'Idempotency-Key was already used with a different cancellation payload',
+            );
+          }
+
+          if (existingKey.responseStatus > 0) {
+            return {
+              replayed: true,
+              status: existingKey.responseStatus,
+              data: existingKey.responseBody,
+            };
+          }
+
+          throw new ConflictException(
+            'Booking cancellation is currently in progress',
+          );
+        }
+
+        try {
+          await tx.orm.public.IdempotencyKey.create({
+            id: randomUUID(),
+            key: scopedKey,
+            requestHash,
+            responseStatus: 0,
+            responseBody: {},
+            createdAt: new Date(),
+          });
+        } catch (err) {
+          if (this.isUniqueViolation(err)) {
+            throw new ConflictException(
+              'Booking cancellation conflict or already in progress',
+            );
+          }
+          throw err;
+        }
+      }
+
+      // Lock booking row first
+      const lockedBookings = await tx.query(
+        tx.sql.public.bookings
+          .select(
+            'id',
+            'reservation_id',
+            'booking_reference',
+            'status',
+            'total_amount_cents',
+          )
+          .where((f, fns) => fns.eq(f.id, bookingId))
+          .forUpdate()
+          .build(),
+      );
+
+      const bookingRow = lockedBookings[0];
+      if (!bookingRow) {
+        throw new NotFoundException(`Booking ${bookingId} not found`);
+      }
+
+      // Lock parent reservation row to verify ownership
+      const lockedReservations = await tx.query(
+        tx.sql.public.reservations
+          .select('id', 'user_id', 'status')
+          .where((f, fns) => fns.eq(f.id, bookingRow.reservation_id))
+          .forUpdate()
+          .build(),
+      );
+
+      const reservationRow = lockedReservations[0];
+      if (!reservationRow) {
+        throw new NotFoundException(
+          `Reservation ${bookingRow.reservation_id} not found`,
+        );
+      }
+
+      if (reservationRow.user_id !== dto.userId) {
+        throw new ForbiddenException('You can only cancel your own booking');
+      }
+
+      if (bookingRow.status !== 'CONFIRMED') {
+        throw new ConflictException(
+          `Cannot cancel booking in ${bookingRow.status} state`,
+        );
+      }
+
+      // Load and sort line items deterministically to prevent lock deadlocks
+      const items = await tx.orm.public.ReservationItem.where((i) =>
+        i.reservationId.eq(bookingRow.reservation_id),
+      ).all();
+
+      const sortedItems = [...items].sort((a, b) =>
+        a.ticketTierId.localeCompare(b.ticketTierId),
+      );
+
+      // Release sold_quantity back to available capacity (total - reserved - sold)
+      for (const item of sortedItems) {
+        const invRows = await tx.query(
+          tx.sql.public.inventory
+            .select('id', 'sold_quantity')
+            .where((f, fns) => fns.eq(f.ticket_tier_id, item.ticketTierId))
+            .forUpdate()
+            .build(),
+        );
+
+        const invRow = invRows[0];
+        if (invRow) {
+          const nextSold = Math.max(0, invRow.sold_quantity - item.quantity);
+          await tx.execute(
+            tx.sql.public.inventory
+              .update({
+                sold_quantity: nextSold,
+                updated_at: new Date(),
+              })
+              .where((f, fns) => fns.eq(f.id, invRow.id))
+              .build(),
+          );
+        }
+      }
+
+      // Mark succeeded payments as REFUNDED
+      const succeededPayments = await tx.orm.public.Payment.where((p) =>
+        p.reservationId.eq(bookingRow.reservation_id),
+      ).all();
+
+      let refundedPaymentsCount = 0;
+      for (const payment of succeededPayments) {
+        if (payment.status === 'SUCCEEDED') {
+          await tx.execute(
+            tx.sql.public.payments
+              .update({ status: 'REFUNDED' })
+              .where((f, fns) => fns.eq(f.id, payment.id))
+              .build(),
+          );
+          refundedPaymentsCount += 1;
+        }
+      }
+
+      // Update booking and reservation statuses
+      await tx.execute(
+        tx.sql.public.bookings
+          .update({ status: 'CANCELLED' })
+          .where((f, fns) => fns.eq(f.id, bookingId))
+          .build(),
+      );
+
+      await tx.execute(
+        tx.sql.public.reservations
+          .update({ status: 'CANCELLED' })
+          .where((f, fns) => fns.eq(f.id, bookingRow.reservation_id))
+          .build(),
+      );
+
+      const responsePayload = {
+        id: bookingRow.id,
+        bookingReference: bookingRow.booking_reference,
+        reservationId: bookingRow.reservation_id,
+        userId: dto.userId,
+        status: 'CANCELLED',
+        reservationStatus: 'CANCELLED',
+        refundedPaymentsCount,
+        releasedItems: sortedItems.length,
+        reason: dto.reason ?? null,
+      };
+
+      if (scopedKey) {
+        await tx.orm.public.IdempotencyKey.where((k) =>
+          k.key.eq(scopedKey),
+        ).update({
+          responseStatus: 200,
+          responseBody: responsePayload,
+        });
+      }
+
+      return {
+        replayed: false,
+        status: 200,
+        data: responsePayload,
       };
     });
   }
