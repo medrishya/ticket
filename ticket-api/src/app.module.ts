@@ -4,6 +4,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ConcertsModule } from './concerts/concerts.module';
 import { TicketTiersModule } from './ticket-tiers/ticket-tiers.module';
 import { ReservationsModule } from './reservations/reservations.module';
+import { BookingsModule } from './bookings/bookings.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { ReservationsModule } from './reservations/reservations.module';
     ConcertsModule,
     TicketTiersModule,
     ReservationsModule,
+    BookingsModule,
   ],
 })
 export class AppModule {}
