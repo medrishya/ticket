@@ -44,4 +44,9 @@ export class ConcertsController {
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.concertsService.remove(id);
   }
+
+  @Get(':concertId/availability')
+  getAvailability(@Param('concertId', ParseUUIDPipe) concertId: string) {
+    return this.concertsService.getAvailability(concertId);
+  }
 }
