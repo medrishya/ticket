@@ -6,12 +6,14 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Query,
   Patch,
   Post,
 } from '@nestjs/common';
 import { ConcertsService } from './concerts.service';
 import { CreateConcertDto } from './dto/create-concert.dto';
 import { UpdateConcertDto } from './dto/update-concert.dto';
+import { FindConcertsQueryDto } from './dto/find-concerts-query.dto';
 
 @Controller('concerts')
 export class ConcertsController {
@@ -23,8 +25,8 @@ export class ConcertsController {
   }
 
   @Get()
-  findAll() {
-    return this.concertsService.findAll();
+  findAll(@Query() query: FindConcertsQueryDto) {
+    return this.concertsService.findAll(query);
   }
 
   @Get(':id')

@@ -1,7 +1,39 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateConcertDto } from './dto/create-concert.dto';
 import { UpdateConcertDto } from './dto/update-concert.dto';
+import { FindConcertsQueryDto } from './dto/find-concerts-query.dto';
+import {} from '@nestjs/common';
+
+const CONCERT_STATUSES = [
+  'CANCELLED',
+  'DRAFT',
+  'PUBLISHED',
+  'ON_SALE',
+  'SOLD_OUT',
+  'COMPLETED',
+] as const;
+
+export type ConcertStatus = (typeof CONCERT_STATUSES)[number];
+
+function parseConcertStatus(rawStatus?: string): ConcertStatus | undefined {
+  const trimmed = rawStatus?.trim().toUpperCase();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  if ((CONCERT_STATUSES as readonly string[]).includes(trimmed)) {
+    return trimmed as ConcertStatus;
+  }
+
+  throw new BadRequestException(
+    `Invalid concert status "${rawStatus}". Allowed values: ${CONCERT_STATUSES.join(', ')}`,
+  );
+}
 
 @Injectable()
 export class ConcertsService {
@@ -16,10 +48,36 @@ export class ConcertsService {
     });
   }
 
-  async findAll() {
-    return this.prisma.db.orm.public.Concert.orderBy((c) =>
-      c.startsAt.asc(),
-    ).all();
+  async findAll(query: FindConcertsQueryDto = {}) {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(100, Math.max(1, query.limit ?? 10));
+    const offset = (page - 1) * limit;
+    const status = parseConcertStatus(query.status);
+
+    const filteredQuery = status
+      ? this.prisma.db.orm.public.Concert.where((c) => c.status.eq(status))
+      : this.prisma.db.orm.public.Concert;
+
+    const matchingConcerts = await filteredQuery
+      .orderBy((c) => c.startsAt.asc())
+      .all();
+
+    const total = matchingConcerts.length;
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+    const items = matchingConcerts.slice(offset, offset + limit);
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+        status: status ?? null,
+      },
+    };
   }
 
   async findOne(id: string) {

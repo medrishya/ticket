@@ -265,9 +265,42 @@ export class ReservationsService {
       i.reservationId.eq(id),
     ).all();
 
+    const enrichedItems = await Promise.all(
+      items.map(async (item) => {
+        const tier = await this.prisma.db.orm.public.TicketTier.where((t) =>
+          t.id.eq(item.ticketTierId),
+        ).first();
+
+        const unitPriceCents = tier?.priceCents ?? item.unitPriceCents ?? 0;
+        const lineTotalCents = unitPriceCents * item.quantity;
+
+        return {
+          ...item,
+          tierName: tier?.name,
+          unitPriceCents,
+          lineTotalCents,
+          ticketTier: tier
+            ? {
+                id: tier.id,
+                name: tier.name,
+                concertId: tier.concertId,
+                totalQuantity: tier.totalQuantity,
+                priceCents: tier.priceCents,
+              }
+            : null,
+        };
+      }),
+    );
+
+    const totalAmountCents = enrichedItems.reduce(
+      (sum, item) => sum + item.lineTotalCents,
+      0,
+    );
+
     return {
       ...reservation,
-      items,
+      totalAmountCents,
+      items: enrichedItems,
     };
   }
 
