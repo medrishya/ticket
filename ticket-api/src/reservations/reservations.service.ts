@@ -376,42 +376,89 @@ export class ReservationsService {
   }
 
   async findByUser(query: FindUserReservationsDto) {
-    const limit = query.limit ?? 20;
-    const offset = query.offset ?? 0;
+    const limit = Math.min(100, Math.max(1, query.limit ?? 10));
+    const page =
+      query.page !== undefined
+        ? Math.max(1, query.page)
+        : query.offset !== undefined
+          ? Math.floor(Math.max(0, query.offset) / limit) + 1
+          : 1;
+    const offset = (page - 1) * limit;
+    const userId = query.userId.trim();
 
-    const reservations = await this.prisma.db.orm.public.Reservation.where(
-      (r) => r.userId.eq(query.userId),
-    )
-      .orderBy((r) => r.createdAt.desc())
-      .limit(limit)
-      .offset(offset)
-      .all();
+    const matchingReservations =
+      await this.prisma.db.orm.public.Reservation.where((r) =>
+        r.userId.eq(userId),
+      )
+        .orderBy((r) => r.createdAt.desc())
+        .all();
 
-    const enriched = await Promise.all(
-      reservations.map(async (reservation) => {
-        const items = await this.prisma.db.orm.public.ReservationItem.where(
-          (i) => i.reservationId.eq(reservation.id),
-        ).all();
+    const total = matchingReservations.length;
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+    const pageReservations = matchingReservations.slice(offset, offset + limit);
 
-        const totalAmountCents = items.reduce(
-          (sum, item) => sum + item.unitPriceCents * item.quantity,
+    const items = await Promise.all(
+      pageReservations.map(async (reservation) => {
+        const reservationItems =
+          await this.prisma.db.orm.public.ReservationItem.where((i) =>
+            i.reservationId.eq(reservation.id),
+          ).all();
+
+        const enrichedItems = await Promise.all(
+          reservationItems.map(async (item) => {
+            const ticketTier = item.ticketTierId
+              ? await this.prisma.db.orm.public.TicketTier.where((t) =>
+                  t.id.eq(item.ticketTierId),
+                ).first()
+              : null;
+
+            const lineTotalCents = item.unitPriceCents * item.quantity;
+
+            return {
+              ...item,
+              tierName: ticketTier?.name ?? null,
+              lineTotalCents,
+              ticketTier: ticketTier ?? null,
+            };
+          }),
+        );
+
+        const concertId =
+          enrichedItems.find((item) => item.ticketTier?.concertId)?.ticketTier
+            ?.concertId ?? null;
+
+        const concert = concertId
+          ? await this.prisma.db.orm.public.Concert.where((c) =>
+              c.id.eq(concertId),
+            ).first()
+          : null;
+
+        const totalAmountCents = enrichedItems.reduce(
+          (sum, item) => sum + item.lineTotalCents,
           0,
         );
 
         return {
           ...reservation,
+          concertId,
+          concert: concert ?? null,
           totalAmountCents,
-          items,
+          items: enrichedItems,
         };
       }),
     );
 
     return {
-      userId: query.userId,
-      limit,
-      offset,
-      count: enriched.length,
-      reservations: enriched,
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+        userId,
+      },
     };
   }
 }

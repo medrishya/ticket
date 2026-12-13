@@ -20,15 +20,13 @@ import { InitiateBookingDto } from './dto/initiate-booking.dto';
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
-  @Post('reservations/:id/book')
+  @Post('bookings')
   async initiateBooking(
-    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InitiateBookingDto,
     @Headers('idempotency-key') idempotencyKey: string,
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.bookingsService.initiateBooking(
-      id,
       dto,
       idempotencyKey,
     );

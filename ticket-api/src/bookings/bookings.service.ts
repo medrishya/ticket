@@ -19,23 +19,6 @@ export class BookingsService {
     private readonly mockPayment: MockPaymentService,
   ) {}
 
-  private hashBookingRequest(
-    scopedKey: string,
-    reservationId: string,
-    dto: InitiateBookingDto,
-  ): string {
-    return createHash('sha256')
-      .update(
-        JSON.stringify({
-          action: 'INITIATE_BOOKING',
-          scopedKey,
-          reservationId,
-          userId: dto.userId,
-        }),
-      )
-      .digest('hex');
-  }
-
   private isUniqueViolation(err: unknown): boolean {
     if (!err || typeof err !== 'object') {
       return false;
@@ -90,15 +73,12 @@ export class BookingsService {
     }
   }
 
-  async initiateBooking(
-    reservationId: string,
-    dto: InitiateBookingDto,
-    idempotencyKey: string,
-  ) {
+  async initiateBooking(dto: InitiateBookingDto, idempotencyKey: string) {
     if (!idempotencyKey?.trim()) {
       throw new BadRequestException('Idempotency-Key header is required');
     }
 
+    const { reservationId } = dto;
     const cleanKey = idempotencyKey.trim();
     const scopedKey = `${dto.userId}:book:${reservationId}:${cleanKey}`;
     const requestHash = this.hashBookingRequest(scopedKey, reservationId, dto);
@@ -390,6 +370,23 @@ export class BookingsService {
         data: successPayload,
       };
     });
+  }
+
+  private hashBookingRequest(
+    scopedKey: string,
+    reservationId: string,
+    dto: InitiateBookingDto,
+  ): string {
+    return createHash('sha256')
+      .update(
+        JSON.stringify({
+          scopedKey,
+          reservationId,
+          userId: dto.userId,
+          simulateOutcome: dto.simulateOutcome ?? null,
+        }),
+      )
+      .digest('hex');
   }
 
   private async hydrateBookingDetails(booking: {
