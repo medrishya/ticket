@@ -56,3 +56,8 @@ Note: Replace DATABASE_URL with proper access to your postgres database url and 
 5. Cache frequently accessed read-only data such as concert and ticket-tier details.
 6. Move non-critical tasks, such as notifications, to background workers.
 7. Measure p50, p95, and p99 API latency under realistic load using load tests.
+
+## Overall project described
+
+Proper database schema has been designed to achieve the overall booking functionality. APIs for booking and reservation has been designed along with for concert and ticket tiers. The inventory gets updated based on the changes to these api preventing double booking for race conditions. Also expired tickets are checked periodically and the inventory and reservation gets updated as per that. Payment has been just mocked for now and can show both success and failure.
+UI has been designed to show concerts, reservations, ui to book tickets for the concert. Pretty basic UI has been implemented.
